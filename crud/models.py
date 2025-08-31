@@ -36,4 +36,4 @@ class Comment(models.Model):
     updated_at = models.DateTimeField(auto_now=True) 
 
     def __str__(self):
-        return f"{self.user.username} - {self.post.title[:20]}"
+        return f"comment by {self.user.username} - {self.post.title[:20]}"
