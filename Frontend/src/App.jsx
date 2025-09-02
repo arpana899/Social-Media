@@ -1,124 +1,93 @@
-// src/App.jsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Home from './pages/Home';
-// import Profile from './pages/Profile';
+import { AuthProvider } from './contexts/AuthContext.jsx';
+import { useAuth } from './contexts/AuthContext.jsx';
+import Navbar from './components/Navbar.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import Home from './pages/Home.jsx';
+import Profile from './pages/Profile.jsx';
+import Users from './pages/Users.jsx';
+import CreatePost from './pages/CreatePost.jsx';
 
-// Protected Route component
-const ProtectedRoute = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const user = localStorage.getItem('user');
-    
-    if (token && user) {
-      setIsAuthenticated(true);
-    }
-    setLoading(false);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? children : <Navigate to="/login" />;
+const PrivateRoute = ({ children }) => {
+  const { user } = useAuth();
+  return user ? children : <Navigate to="/login" />;
 };
 
-// Public Route component (redirect if logged in)
 const PublicRoute = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const user = localStorage.getItem('user');
-    
-    if (token && user) {
-      setIsAuthenticated(true);
-    }
-    setLoading(false);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <Navigate to="/home" /> : children;
+  const { user } = useAuth();
+  return !user ? children : <Navigate to="/" />;
 };
 
-function App() {
+function AppContent() {
+  const { user } = useAuth();
+
   return (
-    <Router>
-      <div className="App">
+    <div className="min-h-screen bg-gray-100">
+      {user && <Navbar />}
+      <div className={user ? "pt-16" : ""}>
         <Routes>
-          {/* Public Routes */}
-          <Route 
-            path="/login" 
+          <Route
+            path="/login"
             element={
               <PublicRoute>
                 <Login />
               </PublicRoute>
-            } 
+            }
           />
-          <Route 
-            path="/register" 
+          <Route
+            path="/register"
             element={
               <PublicRoute>
                 <Register />
               </PublicRoute>
-            } 
+            }
           />
-
-          {/* Protected Routes */}
-          <Route 
-            path="/home" 
+          <Route
+            path="/"
             element={
-              <ProtectedRoute>
+              <PrivateRoute>
                 <Home />
-              </ProtectedRoute>
-            } 
+              </PrivateRoute>
+            }
           />
-          {/* <Route 
-            path="/profile/:userId?" 
+          <Route
+            path="/profile"
             element={
-              <ProtectedRoute>
+              <PrivateRoute>
                 <Profile />
-              </ProtectedRoute>
-            } 
-          /> */}
-
-          {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/login" />} />
-          
-          {/* 404 page */}
-          <Route 
-            path="*" 
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/users"
             element={
-              <div className="min-h-screen flex items-center justify-center bg-gray-100">
-                <div className="text-center">
-                  <h1 className="text-4xl font-bold text-gray-800 mb-4">404</h1>
-                  <p className="text-gray-600 mb-4">Page not found</p>
-                  <a href="/home" className="text-blue-500 hover:text-blue-700">
-                    Go back to home
-                  </a>
-                </div>
-              </div>
-            } 
+              <PrivateRoute>
+                <Users />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/create-post"
+            element={
+              <PrivateRoute>
+                <CreatePost />
+              </PrivateRoute>
+            }
           />
         </Routes>
       </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }

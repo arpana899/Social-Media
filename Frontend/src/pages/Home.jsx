@@ -1,177 +1,147 @@
-// src/pages/Home.jsx
 import React, { useState, useEffect } from 'react';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
+import { Link } from 'react-router-dom';
+import { PlusCircle, RefreshCw } from 'lucide-react';
 import PostCard from '../components/PostCard';
-import { Plus } from 'lucide-react';
-import API from '../api/API';
+import { Button, Loading } from '../components/UI';
+import ApiService from '../services/ApiService';
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [user, setUser] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchPosts = async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    
+    try {
+      const response = await ApiService.getPosts();
+      
+      if (response.ok) {
+        const data = await response.json();
+        setPosts(data.results || data || []);
+        setError(null);
+      } else {
+        setError('Failed to load posts');
+      }
+    } catch (error) {
+      console.error('Error fetching posts:', error);
+      setError('Network error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    // Get user from localStorage
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-
-    // Fetch posts
     fetchPosts();
   }, []);
 
-  const fetchPosts = async () => {
-    try {
-      setLoading(true);
-      const response = await API.getPosts();
-      setPosts(response.posts || []);
-    } catch (err) {
-      setError('Failed to load posts');
-      console.error('Error fetching posts:', err);
-      // For demo purposes, show sample posts if API fails
-      setPosts(getSamplePosts());
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    fetchPosts(true);
   };
 
-  // Sample posts for demo (remove when you have real data)
-  const getSamplePosts = () => [
-    {
-      id: 1,
-      user: {
-        id: 2,
-        username: 'jane_doe',
-        profilePicture: 'https://ui-avatars.com/api/?name=Jane+Doe&background=random'
-      },
-      content: 'Beautiful sunset today! 🌅',
-      image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500&h=400&fit=crop',
-      likes: 15,
-      comments: 3,
-      createdAt: '2024-01-15T10:30:00Z',
-      isLiked: false
-    },
-    {
-      id: 2,
-      user: {
-        id: 3,
-        username: 'john_smith',
-        profilePicture: 'https://ui-avatars.com/api/?name=John+Smith&background=random'
-      },
-      content: 'Working on my new project. Exciting times ahead! 💻',
-      likes: 8,
-      comments: 1,
-      createdAt: '2024-01-15T08:15:00Z',
-      isLiked: true
-    }
-  ];
-
-  const handleLike = async (postId) => {
-    try {
-      const post = posts.find(p => p.id === postId);
-      if (post.isLiked) {
-        await API.unlikePost(postId);
-      } else {
-        await API.likePost(postId);
-      }
-      
-      // Update local state
-      setPosts(posts.map(p => 
-        p.id === postId 
-          ? { 
-              ...p, 
-              isLiked: !p.isLiked,
-              likes: p.isLiked ? p.likes - 1 : p.likes + 1
-            }
-          : p
-      ));
-    } catch (err) {
-      console.error('Error toggling like:', err);
-    }
+  const handlePostUpdate = () => {
+    // Refresh posts when a post is liked or commented
+    fetchPosts(true);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loading size="lg" />
+          <p className="mt-2 text-gray-600">Loading posts...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-500 mb-4">
+            <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Error Loading Posts</h3>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <Button onClick={() => fetchPosts()} variant="primary">
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      
-      <div className="max-w-6xl mx-auto flex pt-16">
-        <Sidebar />
-        
-        {/* Main Content */}
-        <main className="flex-1 px-6 py-6">
-          <div className="max-w-2xl mx-auto">
-            {/* Welcome Message */}
-            {user && (
-              <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-6 rounded-xl mb-6">
-                <h2 className="text-2xl font-bold mb-2">
-                  Welcome back, {user.username}! 🎉
-                </h2>
-                <p className="opacity-90">
-                  Check out what's happening in your network
-                </p>
-              </div>
-            )}
-
-            {/* Create Post Button */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border mb-6">
-              <div className="flex items-center gap-4">
-                <img
-                  src={user?.profilePicture || `https://ui-avatars.com/api/?name=${user?.username}&background=random`}
-                  alt={user?.username}
-                  className="w-10 h-10 rounded-full"
-                />
-                <button className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-left px-4 py-3 rounded-full transition-colors">
-                  What's on your mind, {user?.username}?
-                </button>
-                <button className="bg-blue-500 hover:bg-blue-600 text-white p-3 rounded-full transition-colors">
-                  <Plus className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Posts Feed */}
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-              </div>
-            ) : error ? (
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                {error}
-              </div>
-            ) : posts.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 shadow-sm border text-center">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">No posts yet</h3>
-                <p className="text-gray-600 mb-4">Be the first to share something with your network!</p>
-                <button className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors">
-                  Create Post
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {posts.map(post => (
-                  <PostCard 
-                    key={post.id} 
-                    post={post} 
-                    onLike={handleLike}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Load More Button */}
-            {posts.length > 0 && (
-              <div className="text-center mt-8">
-                <button className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg transition-colors">
-                  Load More Posts
-                </button>
-              </div>
-            )}
-          </div>
-        </main>
+    <div className="max-w-2xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">Home Feed</h1>
+        <div className="flex space-x-3">
+          <Button
+            onClick={handleRefresh}
+            variant="ghost"
+            size="sm"
+            disabled={refreshing}
+            className="flex items-center space-x-2"
+          >
+            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </Button>
+          <Link to="/create-post">
+            <Button size="sm" className="flex items-center space-x-2">
+              <PlusCircle size={16} />
+              <span>New Post</span>
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      {/* Posts Feed */}
+      <div className="space-y-6">
+        {posts.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="text-gray-400 mb-4">
+              <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No posts yet</h3>
+            <p className="text-gray-600 mb-4">Be the first to share something!</p>
+            <Link to="/create-post">
+              <Button className="flex items-center space-x-2">
+                <PlusCircle size={16} />
+                <span>Create your first post</span>
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onUpdate={handlePostUpdate}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Load More Button (if pagination is implemented) */}
+      {posts.length > 0 && (
+        <div className="text-center mt-8">
+          <Button variant="secondary" onClick={() => fetchPosts(true)}>
+            Load More Posts
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

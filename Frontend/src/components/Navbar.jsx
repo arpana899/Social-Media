@@ -1,120 +1,92 @@
-// src/components/Navbar.jsx
-import React, { useState, useEffect } from 'react';
-import { Camera, Search, Bell, MessageCircle, LogOut } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Home, User, Users, PlusCircle, LogOut } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { Button } from './UI';
 
 const Navbar = () => {
-  const [user, setUser] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showDropdown, setShowDropdown] = useState(false);
-  const navigate = useNavigate();
+  const { logout, user } = useAuth();
+  const location = useLocation();
 
-  useEffect(() => {
-    // Get user from localStorage
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-  }, []);
+  const navigation = [
+    { name: 'Home', href: '/', icon: Home },
+    { name: 'Profile', href: '/profile', icon: User },
+    { name: 'Users', href: '/users', icon: Users },
+    { name: 'Create Post', href: '/create-post', icon: PlusCircle },
+  ];
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/login');
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    // Handle search functionality
-    console.log('Searching for:', searchQuery);
+    logout();
   };
 
   return (
-    <nav className="fixed top-0 w-full bg-white shadow-sm border-b z-50">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        {/* Logo */}
-        <Link to="/home" className="flex items-center gap-3">
-          <div className="bg-gradient-to-r from-purple-500 to-pink-500 w-8 h-8 rounded-lg flex items-center justify-center">
-            <Camera className="w-5 h-5 text-white" />
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white shadow-md border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          <div className="flex items-center space-x-8">
+            <Link to="/" className="text-xl font-bold text-blue-600">
+              SocialApp
+            </Link>
+            
+            <div className="hidden md:flex items-center space-x-4">
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.href;
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${
+                      isActive
+                        ? 'bg-blue-100 text-blue-700'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Icon size={18} />
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-          <h1 className="text-xl font-bold text-gray-800">SocialApp</h1>
-        </Link>
 
-        {/* Search Bar */}
-        <div className="flex-1 max-w-md mx-6">
-          <form onSubmit={handleSearch} className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Search users, posts..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 border border-gray-200 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-            />
-          </form>
+          <div className="flex items-center space-x-4">
+            <span className="text-sm text-gray-600 hidden sm:block">
+              Welcome, {user?.username || 'User'}!
+            </span>
+            <Button
+              onClick={handleLogout}
+              variant="ghost"
+              size="sm"
+              className="flex items-center space-x-2"
+            >
+              <LogOut size={16} />
+              <span className="hidden sm:inline">Logout</span>
+            </Button>
+          </div>
         </div>
 
-        {/* Right Side Icons */}
-        <div className="flex items-center gap-4">
-          {/* Notifications */}
-          <button className="relative p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors">
-            <Bell className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-              3
-            </span>
-          </button>
-
-          {/* Messages */}
-          <button className="relative p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors">
-            <MessageCircle className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-              5
-            </span>
-          </button>
-
-          {/* User Profile Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowDropdown(!showDropdown)}
-              className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-full transition-colors"
-            >
-              <img
-                src={user?.profilePicture || `https://ui-avatars.com/api/?name=${user?.username}&background=random`}
-                alt={user?.username}
-                className="w-6 h-6 rounded-full"
-              />
-              <span className="text-sm font-medium text-gray-700 hidden sm:block">
-                {user?.username}
-              </span>
-            </button>
-
-            {/* Dropdown Menu */}
-            {showDropdown && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border py-2">
+        {/* Mobile menu */}
+        <div className="md:hidden border-t border-gray-200">
+          <div className="flex justify-around py-2">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.href;
+              return (
                 <Link
-                  to={`/profile/${user?.id}`}
-                  className="flex items-center gap-3 px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors"
-                  onClick={() => setShowDropdown(false)}
+                  key={item.name}
+                  to={item.href}
+                  className={`flex flex-col items-center p-2 rounded-md text-xs font-medium transition-colors duration-200 ${
+                    isActive
+                      ? 'text-blue-700'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
                 >
-                  <img
-                    src={user?.profilePicture || `https://ui-avatars.com/api/?name=${user?.username}&background=random`}
-                    alt={user?.username}
-                    className="w-5 h-5 rounded-full"
-                  />
-                  <span className="text-sm">View Profile</span>
+                  <Icon size={20} />
+                  <span className="mt-1">{item.name}</span>
                 </Link>
-                
-                <hr className="my-2" />
-                
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-red-600 hover:bg-red-50 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="text-sm">Logout</span>
-                </button>
-              </div>
-            )}
+              );
+            })}
           </div>
         </div>
       </div>
